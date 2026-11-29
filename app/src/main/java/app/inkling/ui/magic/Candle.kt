@@ -127,10 +127,29 @@ private fun Setup(d: Data, nav: Nav) {
             listOf(10, 15, 25, 45, 60, 90).forEach { m -> Chip("$m", plan == m, Modifier.weight(1f)) { plan = m } }
         }
         Spacer(Modifier.height(20.dp))
-        Btn(tr("Зажечь свечу", "Light the candle"), Modifier.fillMaxWidth(), enabled = sub != 0L) {
+        // the bell on time needs «Alarms & reminders» on Android 12+ and notifications allowed: said plainly, once a run (#5, #8)
+        var ask by remember { mutableStateOf(false) }
+        fun go() {
             c.write { light(sub, mat, task, exam, plan) }
             Notes.candle(ctx, d.subById[sub]?.name.orEmpty(), System.currentTimeMillis() + plan * 60_000L, d.s.chime)
         }
+        Btn(tr("Зажечь свечу", "Light the candle"), Modifier.fillMaxWidth(), enabled = sub != 0L) {
+            if (d.s.chime && !Notes.asked && (!Notes.exact(ctx) || !Notes.allowed(ctx))) { Notes.asked = true; ask = true } else go()
+        }
+        if (ask) androidx.compose.material3.AlertDialog(
+            onDismissRequest = { ask = false },
+            title = { Text(tr("Чтобы колокольчик не опоздал", "So the bell isn't late"), style = T.h3) },
+            text = { Text(if (!Notes.allowed(ctx)) tr("Уведомления для академии выключены – о том, что свеча догорела, сказать будет нечем. Включите их в настройках телефона.",
+                    "Notifications are off for the academy – nothing can say the candle has burnt down. Turn them on in the phone's settings.")
+                else tr("Телефон откладывает обычные напоминания, и колокольчик может прозвенеть на несколько минут позже конца свечи. Разрешите «Будильники и напоминания» – и он прозвенит минута в минуту.",
+                    "The phone holds back ordinary reminders, and the bell may ring some minutes after the candle. Allow «Alarms & reminders» and it rings to the minute."), style = T.body) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = {
+                ask = false
+                if (!Notes.allowed(ctx)) runCatching { ctx.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.packageName).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+                else Notes.askExact(ctx)
+            }) { Text(tr("Разрешить", "Allow"), style = T.bodyB.copy(color = C.acc)) } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { ask = false; go() }) { Text(tr("Зажечь так", "Light it anyway"), style = T.body) } },
+        )
         if (d.active.isEmpty()) Text(tr("Сначала добавьте предмет – на вкладке «Академия».", "Add a subject first – on the «Academy» tab."), style = T.small.copy(color = C.bad), modifier = Modifier.padding(top = 8.dp))
     }
 }

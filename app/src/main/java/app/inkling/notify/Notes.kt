@@ -73,11 +73,23 @@ object Notes {
             .setContentText(subject).setUsesChronometer(true).setChronometerCountDown(true).setWhen(end).setShowWhen(true)
             .setOngoing(true).setOnlyAlertOnce(true).setContentIntent(open(ctx, "candle")).build()
         NotificationManagerCompat.from(ctx).notify(CANDLE, n)
-        // through doze too: the phone lies face down for the whole candle. To the second where the system lets us
-        // (always before Android 12); otherwise it may come some minutes late, and the bell on the candle's screen is the one in time
+        // through doze too: the phone lies face down for the whole candle. As an alarm clock where the system lets us –
+        // the one kind of alarm phones (Xiaomi too) never hold back (#5, #8); otherwise it may come minutes late
         val am = ctx.getSystemService(AlarmManager::class.java)
-        if (android.os.Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms()) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, end, alarm(ctx, chime))
+        if (exact(ctx)) am.setAlarmClock(AlarmManager.AlarmClockInfo(end, open(ctx, "candle")), alarm(ctx, chime))
         else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, end, alarm(ctx, chime))
+    }
+
+    /** The «so the bell isn't late» question was asked in this run already. */
+    @Volatile var asked = false
+
+    /** Can the bell be set to the minute (Android 12+ asks the user for «Alarms & reminders»). */
+    fun exact(ctx: Context) = android.os.Build.VERSION.SDK_INT < 31 || ctx.getSystemService(AlarmManager::class.java).canScheduleExactAlarms()
+
+    /** The system page where «Alarms & reminders» is allowed for the app. */
+    fun askExact(ctx: Context) {
+        if (android.os.Build.VERSION.SDK_INT < 31) return
+        runCatching { ctx.startActivity(Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + ctx.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
     fun stopCandle(ctx: Context) {

@@ -6,6 +6,15 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.3.1] - 2026-11-29
+
+### Fixed
+- The bell when the candle has burnt down comes on time: it's set as an alarm clock where the phone allows «Alarms & reminders», the one kind of alarm phones never hold back; before, Android 12+ (and Xiaomi most of all) could let it come minutes late. When the permission or notifications are off, lighting a candle says so once and opens the right setting (#5, #8).
+
+<!-- tg
+Колокольчик теперь звенит ровно, когда свеча догорела: если телефон откладывал напоминание, при зажигании свечи академия подскажет, какое разрешение включить
+-->
+
 ## [1.3.0] - 2026-11-18
 
 ### Added

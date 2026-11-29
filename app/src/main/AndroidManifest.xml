@@ -4,6 +4,8 @@
 
     <!-- The candle countdown, «were you there?» after a class and the gentle evening reminder. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- the bell when the candle has burnt down, on time (#5, #8): without it Android 12+ lets the alarm come minutes late -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <!-- The real weather and sky in the tower window: only the town's coordinates are sent. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
