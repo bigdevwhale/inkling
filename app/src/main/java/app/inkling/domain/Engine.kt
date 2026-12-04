@@ -121,7 +121,7 @@ object Engine {
         f("golem", l.days.size >= 30)
         f("pixie", st.count { it.minutes in 1..15 } >= 15)
         f("chimera", l.byDay.values.count { d -> d.map { it.subjectId }.toSet().size >= 2 } >= 10)
-        f("hydra", l.byDay.values.any { d -> d.map { schoolOf(it.subjectId) }.toSet().size >= 5 })
+        f("hydra", l.byDay.values.any { d -> d.map { schoolOf(it.subjectId) }.toSet().size >= 4 })  // four, as the card says
         f("moonhare", st.count { hourOf(it.start) >= 20 } >= 15)
         f("griffin", st.count { hourOf(it.start) in 4..8 } >= 15)
         f("kitsune", l.materials.any { it.finished > 0 })
@@ -140,6 +140,42 @@ object Engine {
         f("phoenix", l.exams.any { it.done && it.score >= 0 && it.kind != Exam.TEST })
         f("unicorn", l.hours >= 100)
         return out
+    }
+
+    /**
+     * How far along each find is (#9): what one has and what it takes, by the same rules as [finds].
+     * A find with two roads shows the one further along; a one-off find is 0 or 1 of 1.
+     */
+    fun progress(l: Life, schoolOf: (Long) -> String): Map<String, Pair<Int, Int>> {
+        val st = l.studies
+        fun best(vararg p: Pair<Int, Int>) = p.maxBy { it.first.toDouble() / it.second }
+        fun one(ok: Boolean) = (if (ok) 1 else 0) to 1
+        val pages = l.materials.filter { it.unit == Material.PAGES }.map { it.id }.toSet()
+        return mapOf(
+            "sphinx" to best(l.spells.sumOf { it.good } to 40, l.tickets.count { it.level >= 3 } to 15),
+            "salamander" to ((st.filter { it.kind == Study.CANDLE && it.away == 0 }.maxOfOrNull { it.minutes } ?: 0) to 50),
+            "golem" to (l.days.size to 30),
+            "pixie" to (st.count { it.minutes in 1..15 } to 15),
+            "chimera" to (l.byDay.values.count { d -> d.map { it.subjectId }.toSet().size >= 2 } to 10),
+            "hydra" to ((l.byDay.values.maxOfOrNull { d -> d.map { schoolOf(it.subjectId) }.toSet().size } ?: 0) to 4),
+            "moonhare" to (st.count { hourOf(it.start) >= 20 } to 15),
+            "griffin" to (st.count { hourOf(it.start) in 4..8 } to 15),
+            "kitsune" to one(l.materials.any { it.finished > 0 }),
+            "mimic" to (l.questions.size to 10),
+            "bookwyrm" to (st.filter { it.materialId in pages }.sumOf { it.units } to 500),
+            "raven" to one(st.any { it.kind == Study.TEACH }),
+            "mandrake" to (l.tasks.count { it.state >= 2 || (it.state >= 1 && it.last == 1) } to 25),
+            "kraken" to ((st.groupBy { weekStart(it.day) }.values.maxOfOrNull { w -> w.map { schoolOf(it.subjectId) }.toSet().size } ?: 0) to 5),
+            "shade" to ((l.days.sorted().zipWithNext().maxOfOrNull { (a, b) -> b - a }?.toInt() ?: 0) to 10),
+            "owl" to (l.tasks.count { it.state >= 1 && it.due > 0 && it.doneDay in 1 until it.due } to 20),
+            "gargoyle" to (l.attends.count { it.state == Attend.WAS } to 60),
+            "hob" to best(l.s.packed.size to 20, l.tasks.size to 30),
+            "magpie" to (l.grades.count { it.examId == 0L && Marks.isTop(l.s.scale, it.value, l.s.passes) } to 25),
+            "cat" to (l.rests to 25),
+            "dragon" to one(l.tasks.any { it.big && it.state >= 3 } || l.materials.any { it.finished > 0 && it.unit == Material.LESSONS && it.total >= 20 }),
+            "phoenix" to one(l.exams.any { it.done && it.score >= 0 && it.kind != Exam.TEST }),
+            "unicorn" to (l.hours.toInt() to 100),
+        ).mapValues { (_, v) -> v.first.coerceIn(0, v.second) to v.second }
     }
 
     /** A species for an egg from the fair: one not owned yet, never a legendary one. */

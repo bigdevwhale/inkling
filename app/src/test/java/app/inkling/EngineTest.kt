@@ -15,6 +15,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EngineTest {
+    @Test fun everyFindShowsHowFarAlong() {
+        val life = Engine.Life(app.inkling.data.Settings(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), 7)
+        val pr = Engine.progress(life) { "" }
+        assertEquals(Pets.all.map { it.id }.filter { it != "inkling" }.toSet(), pr.keys)
+        assertEquals(7 to 25, pr["cat"])
+        assertTrue(pr.filterKeys { it != "cat" }.values.all { it.first == 0 })
+    }
+
     @Test fun schoolsAreGuessedFromNames() {
         assertEquals("num", Schools.guess("Математический анализ"))
         assertEquals("num", Schools.guess("Матанализ"))

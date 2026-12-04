@@ -6,6 +6,19 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.4.0] - 2026-12-04
+
+### Added
+- **How far along each creature is:** every creature not found yet has a bar under it in the collection, and its card says how much is done, like "3 of 4" (#9).
+
+### Fixed
+- The hydra comes for four different schools of magic in one day, as its card says; it used to wait for five.
+
+<!-- tg
+Под каждым ещё не найденным существом теперь видно, сколько осталось, а в его карточке – «3 из 4».
+Гидра приходит за четыре школы магии в день, как и написано в карточке, а не за пять.
+-->
+
 ## [1.3.2] - 2026-11-29
 
 ### Fixed

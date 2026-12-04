@@ -69,6 +69,9 @@ import app.inkling.ui.theme.T
 @Composable
 fun PetsScreen(d: Data, nav: Nav) {
     var ask by remember { mutableStateOf<Species?>(null) }
+    // how far along each find is (#9)
+    val progress = remember(d) { app.inkling.domain.Engine.progress(app.inkling.domain.Engine.Life(d.s, d.studies, d.subjects, d.spells, d.questions, d.tasks, d.attends,
+        d.materials, d.exams, d.tickets, d.grades, d.s.rests)) { d.subById[it]?.school.orEmpty() } }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.Bottom) {
             Text(tr("Существа", "Creatures"), style = T.title, modifier = Modifier.weight(1f))
@@ -94,9 +97,10 @@ fun PetsScreen(d: Data, nav: Nav) {
                     Column(Modifier.weight(1f).card(16.dp, if (sp.rare && p == null) C.goldSoft else null).clickable { if (p != null) nav.push(Screen.PetInfo(p.id)) else ask = sp }.padding(6.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
                         when {
-                            p == null -> { Mini(sp.id, 58.dp, dim = true); Text(sp.title, style = T.tiny, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            p == null -> { Mini(sp.id, 58.dp, dim = true); Text(sp.title, style = T.tiny, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                progress[sp.id]?.let { (have, need) -> Meter(have.toFloat() / need, Modifier.padding(top = 3.dp, bottom = 2.dp), h = 5.dp) } }
                             p.hatched == 0L -> { PetView(p, 58.dp); Meter(p.growth.toFloat() / Pets.HATCH, Modifier.padding(top = 4.dp, bottom = 3.dp), h = 5.dp) }
-                            else -> { PetView(p, 58.dp); Text(p.name, style = T.tiny.copy(color = C.ink), maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                            else -> { PetView(p, 58.dp); Text(p.name, style = T.tiny.copy(color = C.ink), maxLines = 1, overflow = TextOverflow.Ellipsis); Spacer(Modifier.height(10.dp)) }
                         }
                     }
                 }
@@ -111,6 +115,10 @@ fun PetsScreen(d: Data, nav: Nav) {
         Text(sp.perkText, style = T.body.copy(color = C.mute), modifier = Modifier.fillMaxWidth().padding(top = 4.dp), textAlign = TextAlign.Center)
         Text(tr("Как найти", "How to find"), style = T.sec, modifier = Modifier.padding(top = 14.dp))
         Text(sp.find, style = T.bodyB, modifier = Modifier.padding(top = 4.dp))
+        progress[sp.id]?.let { (have, need) ->
+            Meter(have.toFloat() / need, Modifier.padding(top = 10.dp))
+            Text(if (need == 1) tr("Пока не случилось", "Not yet") else tr("$have из $need", "$have of $need"), style = T.small, modifier = Modifier.padding(top = 4.dp))
+        }
         if (!sp.rare) Text(tr("А ещё яйцо можно купить на ярмарке академии за ману.", "An egg can also be bought with mana at the academy fair."), style = T.small, modifier = Modifier.padding(top = 6.dp))
         Btn(tr("Понятно", "Got it"), Modifier.fillMaxWidth().padding(top = 14.dp)) { ask = null }
     } }
