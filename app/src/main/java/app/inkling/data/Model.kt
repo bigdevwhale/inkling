@@ -1,6 +1,8 @@
 package app.inkling.data
 
 import android.content.Context
+import androidx.room.AutoMigration
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
@@ -82,7 +84,7 @@ data class Study(
     val note: String = "",
 ) { companion object { const val CANDLE = 0; const val MANUAL = 1; const val TEACH = 2; const val TICKETS = 3 } }
 
-/** A course, book, problem book or video course, counted in its own [unit]: lessons, pages, tasks, videos, chapters, minutes. */
+/** A course, book, problem book or video course, counted in its own [unit]: lessons, pages, tasks, videos, chapters, minutes. [photo]: as in [Task]. */
 @Entity
 data class Material(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -94,11 +96,16 @@ data class Material(
     val created: Long,
     val finished: Long = 0,
     val archived: Boolean = false,
-) { companion object { const val LESSONS = "lessons"; const val PAGES = "pages"; const val TASKS = "tasks"; const val VIDEOS = "videos"; const val CHAPTERS = "chapters"; const val MINUTES = "minutes" } }
+    @ColumnInfo(defaultValue = "") val photo: String = "",
+) {
+    val photos get() = photo.lines().filter { it.isNotEmpty() }
+
+    companion object { const val LESSONS = "lessons"; const val PAGES = "pages"; const val TASKS = "tasks"; const val VIDEOS = "videos"; const val CHAPTERS = "chapters"; const val MINUTES = "minutes" }
+}
 
 /**
  * Homework, a lab, an essay, a project – or a big work (coursework, thesis) split into [stages] (one per line).
- * [state]: 0 open, 1 done, 2 handed in, 3 defended. [photo] is a picture of the board or the task.
+ * [state]: 0 open, 1 done, 2 handed in, 3 defended. [photo] holds the pictures of the board or the task, one address per line.
  */
 @Entity(indices = [Index("due")])
 data class Task(
@@ -115,6 +122,7 @@ data class Task(
     val stages: String = "",
     val stage: Int = 0,
 ) {
+    val photos get() = photo.lines().filter { it.isNotEmpty() }
     val stageList get() = stages.lines().map { it.trim() }.filter { it.isNotEmpty() }
     val big get() = kind == COURSEWORK || kind == THESIS
     /** The last state this kind of task goes through. */
@@ -323,7 +331,7 @@ interface Dao0 {
 }
 
 @Database(entities = [Subject::class, Slot::class, Attend::class, Study::class, Material::class, Task::class, Exam::class, Ticket::class,
-    Spell::class, Question::class, Grade::class, Pet::class], version = 1)
+    Spell::class, Question::class, Grade::class, Pet::class], version = 2, autoMigrations = [AutoMigration(from = 1, to = 2)])
 abstract class Db : RoomDatabase() {
     abstract fun dao(): Dao0
 

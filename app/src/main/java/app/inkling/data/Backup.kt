@@ -22,7 +22,7 @@ import java.util.zip.ZipOutputStream
 
 /**
  * The whole tower as one file, to keep or to carry to another phone: a zip with `inkling.json` (every table and
- * the settings) and the photos of the board. A bare JSON file, as the first versions saved, is read too.
+ * the settings) and the photos of tasks and materials. A bare JSON file, as the first versions saved, is read too.
  * Import replaces everything.
  */
 object Backup {
@@ -99,6 +99,8 @@ object Backup {
     private fun photoHere(c: AppContainer, uri: String) =
         if (uri.startsWith("content://") && "/$PHOTOS/" in uri) "content://${c.app.packageName}.files/$PHOTOS/${uri.substringAfterLast('/')}" else uri
 
+    private fun photosHere(c: AppContainer, uris: String) = uris.lines().joinToString("\n") { photoHere(c, it) }
+
     private fun arr(l: List<JSONObject>) = JSONArray().apply { l.forEach { put(it) } }
     private fun JSONObject.objs(k: String): List<JSONObject> = optJSONArray(k)?.let { a -> (0 until a.length()).map { a.getJSONObject(it) } } ?: emptyList()
     private fun o(vararg kv: Pair<String, Any?>) = JSONObject().apply { kv.forEach { (k, v) -> put(k, v) } }
@@ -115,7 +117,7 @@ object Backup {
             put("studies", arr(d.studyList().map { o("id" to it.id, "subjectId" to it.subjectId, "day" to it.day, "start" to it.start, "minutes" to it.minutes, "kind" to it.kind,
                 "materialId" to it.materialId, "taskId" to it.taskId, "examId" to it.examId, "focus" to it.focus, "away" to it.away, "units" to it.units, "rested" to it.rested, "note" to it.note) }))
             put("materials", arr(d.materialList().map { o("id" to it.id, "subjectId" to it.subjectId, "title" to it.title, "unit" to it.unit, "total" to it.total, "done" to it.done,
-                "created" to it.created, "finished" to it.finished, "archived" to it.archived) }))
+                "created" to it.created, "finished" to it.finished, "archived" to it.archived, "photo" to it.photo) }))
             put("tasks", arr(d.taskList().map { o("id" to it.id, "subjectId" to it.subjectId, "title" to it.title, "kind" to it.kind, "due" to it.due, "state" to it.state, "created" to it.created,
                 "doneDay" to it.doneDay, "note" to it.note, "photo" to it.photo, "stages" to it.stages, "stage" to it.stage) }))
             put("exams", arr(d.examList().map { o("id" to it.id, "subjectId" to it.subjectId, "title" to it.title, "kind" to it.kind, "day" to it.day, "done" to it.done, "score" to it.score,
@@ -146,9 +148,9 @@ object Backup {
             j.objs("studies").forEach { d.insert(Study(it.getLong("id"), it.getLong("subjectId"), it.getLong("day"), it.optLong("start"), it.getInt("minutes"), it.optInt("kind", Study.MANUAL),
                 it.optLong("materialId"), it.optLong("taskId"), it.optLong("examId"), it.optInt("focus"), it.optInt("away"), it.optInt("units"), it.optBoolean("rested"), it.optString("note"))) }
             j.objs("materials").forEach { d.insert(Material(it.getLong("id"), it.getLong("subjectId"), it.getString("title"), it.optString("unit", Material.LESSONS), it.optInt("total"), it.optInt("done"),
-                it.optLong("created"), it.optLong("finished"), it.optBoolean("archived"))) }
+                it.optLong("created"), it.optLong("finished"), it.optBoolean("archived"), photosHere(c, it.optString("photo")))) }
             j.objs("tasks").forEach { d.insert(Task(it.getLong("id"), it.getLong("subjectId"), it.optString("title"), it.optString("kind", Task.HW), it.optLong("due"), it.optInt("state"), it.optLong("created"),
-                it.optLong("doneDay"), it.optString("note"), photoHere(c, it.optString("photo")), it.optString("stages"), it.optInt("stage"))) }
+                it.optLong("doneDay"), it.optString("note"), photosHere(c, it.optString("photo")), it.optString("stages"), it.optInt("stage"))) }
             j.objs("exams").forEach { d.insert(Exam(it.getLong("id"), it.getLong("subjectId"), it.optString("title"), it.optString("kind", Exam.EXAM), it.getLong("day"), it.optBoolean("done"),
                 it.optDouble("score", -1.0), it.optDouble("maxScore", 0.0), it.optDouble("goal", 0.0), it.optInt("parts"), it.optString("note"))) }
             j.objs("tickets").forEach { d.insert(Ticket(it.getLong("id"), it.getLong("examId"), it.getInt("n"), it.optString("text"), it.optInt("level"), it.optLong("asked"))) }

@@ -1,8 +1,5 @@
 package app.inkling.ui.academy
 
-import android.content.Intent
-import android.net.Uri
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,8 +26,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,8 +73,10 @@ import app.inkling.ui.components.card
 import app.inkling.ui.components.levelColor
 import app.inkling.ui.components.subjectColor
 import app.inkling.ui.magic.GradeSheet
+import app.inkling.ui.magic.PhotoField
+import app.inkling.ui.magic.PhotoState
+import app.inkling.ui.magic.PhotoStrip
 import app.inkling.ui.magic.Stepper
-import app.inkling.ui.magic.rememberPhoto
 import app.inkling.ui.theme.C
 import app.inkling.ui.theme.T
 
@@ -111,6 +108,7 @@ fun MaterialPage(scr: Screen.MaterialInfo, d: Data, nav: Nav) {
         var unit by remember { mutableStateOf(old?.unit ?: Material.LESSONS) }
         var total by remember { mutableStateOf(old?.total?.takeIf { it > 0 }?.toString() ?: "") }
         var done by remember { mutableStateOf(old?.done?.toString() ?: "0") }
+        val photos = remember { PhotoState(old?.photos.orEmpty()) }
         Page(if (old == null) tr("Новый материал", "A new material") else tr("Материал", "Material"), { if (old == null) nav.pop() else editing = false }) {
             Text(tr("Предмет", "Subject"), style = T.sec, modifier = Modifier.padding(bottom = 8.dp))
             SubjectPicker(d.active, sub) { sub = it }
@@ -122,10 +120,11 @@ fun MaterialPage(scr: Screen.MaterialInfo, d: Data, nav: Nav) {
                 Field(total, { total = it.filter(Char::isDigit) }, tr("Всего", "Total"), Modifier.weight(1f), number = true)
                 Field(done, { done = it.filter(Char::isDigit) }, tr("Уже пройдено", "Done already"), Modifier.weight(1f), number = true)
             }
+            PhotoField(photos, tr("Сфотографировать", "Take a photo"), Modifier.padding(top = 12.dp))
             Spacer(Modifier.height(16.dp))
-            Btn(tr("Сохранить", "Save"), Modifier.fillMaxWidth(), enabled = title.isNotBlank() && sub != 0L) {
+            Btn(tr("Сохранить", "Save"), Modifier.fillMaxWidth(), enabled = title.isNotBlank() && sub != 0L && !photos.busy) {
                 val t = total.toIntOrNull() ?: 0; val dn = (done.toIntOrNull() ?: 0).let { if (t > 0) it.coerceAtMost(t) else it }
-                c.write { saveMaterial((old ?: Material(subjectId = sub, title = "", created = clock())).copy(subjectId = sub, title = title.trim(), unit = unit, total = t, done = dn)) }
+                c.write { saveMaterial((old ?: Material(subjectId = sub, title = "", created = clock())).copy(subjectId = sub, title = title.trim(), unit = unit, total = t, done = dn, photo = photos.text)) }
                 if (old == null) nav.pop() else editing = false
             }
             if (old != null) { Spacer(Modifier.height(8.dp)); Ghost(tr("Удалить", "Delete"), Modifier.fillMaxWidth(), color = C.bad) { c.write { deleteMaterial(old.id) }; nav.pop() } }
@@ -136,6 +135,7 @@ fun MaterialPage(scr: Screen.MaterialInfo, d: Data, nav: Nav) {
     var add by remember { mutableIntStateOf(if (m.unit == Material.PAGES) 10 else 1) }
     Page(m.title, nav::pop, action = { Box(Modifier.size(40.dp).clip(CircleShape).clickable { editing = true }, contentAlignment = Alignment.Center) { Icon(Icons.EDIT, C.ink, 20.dp) } }) {
         Text("${d.subById[m.subjectId]?.name.orEmpty()} · ${Words.unitName(m.unit).lowercase()}", style = T.small)
+        PhotoStrip(m.photos, Modifier.padding(top = 12.dp))
         Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.Bottom) {
             Text("${m.done}", style = T.big); Text(if (m.total > 0) " / ${m.total}" else "", style = T.h2.copy(color = C.mute), modifier = Modifier.padding(bottom = 6.dp))
         }
@@ -165,7 +165,6 @@ private fun defaultStages(kind: String) = if (kind == Task.THESIS) tr("Тема 
 @Composable
 fun TaskPage(scr: Screen.TaskInfo, d: Data, nav: Nav) {
     val c = LocalContext.current.container
-    val ctx = LocalContext.current
     val old = d.tasks.firstOrNull { it.id == scr.id }
     if (scr.id != 0L && old == null) { if (d.tasks.isNotEmpty()) nav.pop(); return }
     var editing by remember { mutableStateOf(old == null) }
@@ -176,9 +175,8 @@ fun TaskPage(scr: Screen.TaskInfo, d: Data, nav: Nav) {
         var title by remember { mutableStateOf(old?.title ?: "") }
         var due by remember { mutableLongStateOf(old?.due ?: 0L) }
         var note by remember { mutableStateOf(old?.note ?: "") }
-        var photo by remember { mutableStateOf(old?.photo ?: "") }
+        val photos = remember { PhotoState(old?.photos.orEmpty()) }
         var stages by remember { mutableStateOf(old?.stages ?: "") }
-        val take = rememberPhoto { photo = it }
         val big = kind == Task.COURSEWORK || kind == Task.THESIS || (kind == Task.PROJECT && stages.isNotBlank())
         Page(if (old == null) tr("Новое задание", "A new task") else tr("Задание", "Task"), { if (old == null) nav.pop() else editing = false }) {
             Text(tr("Предмет", "Subject"), style = T.sec, modifier = Modifier.padding(bottom = 8.dp))
@@ -199,11 +197,10 @@ fun TaskPage(scr: Screen.TaskInfo, d: Data, nav: Nav) {
                 if (stages.isBlank()) Text(tr("Заполнить по образцу", "Fill in a template"), style = T.smallB.copy(color = C.acc), modifier = Modifier.padding(top = 4.dp).clickable { stages = defaultStages(kind) })
             }
             Field(note, { note = it }, tr("Заметка", "Note"), modifier = Modifier.padding(top = 12.dp), single = false)
-            Row(Modifier.padding(top = 8.dp).clip(RoundedCornerShape(50)).background(C.card2).clickable { take() }.padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.CAMERA, C.ink, 16.dp); Spacer(Modifier.width(6.dp)); Text(if (photo.isEmpty()) tr("Фото доски или задания", "Photo of the board or task") else tr("Переснять", "Retake"), style = T.smallB) }
+            PhotoField(photos, tr("Сфотографировать", "Take a photo"), Modifier.padding(top = 8.dp))
             Spacer(Modifier.height(16.dp))
-            Btn(tr("Сохранить", "Save"), Modifier.fillMaxWidth(), enabled = sub != 0L && (title.isNotBlank() || photo.isNotEmpty())) {
-                val t = (old ?: Task(subjectId = sub, title = "", created = d.today)).copy(subjectId = sub, kind = kind, title = title.trim(), due = due, note = note.trim(), photo = photo,
+            Btn(tr("Сохранить", "Save"), Modifier.fillMaxWidth(), enabled = sub != 0L && !photos.busy && (title.isNotBlank() || photos.list.isNotEmpty())) {
+                val t = (old ?: Task(subjectId = sub, title = "", created = d.today)).copy(subjectId = sub, kind = kind, title = title.trim(), due = due, note = note.trim(), photo = photos.text,
                     stages = if (big || kind == Task.PROJECT) stages.trim() else "")
                 c.write { saveTask(t) }
                 if (old == null) nav.pop() else editing = false
@@ -220,11 +217,7 @@ fun TaskPage(scr: Screen.TaskInfo, d: Data, nav: Nav) {
         if (t.due > 0) Text(if (t.open) tr("Срок: ${relDay(t.due, d.today)} (${inDays(t.due - d.today)})", "Due ${relDay(t.due, d.today)} (${inDays(t.due - d.today)})") else tr("Срок был ${fmtDayShort(t.due)}", "Was due ${fmtDayShort(t.due)}"),
             style = T.small.copy(color = if (t.open && t.due < d.today) C.bad else C.mute), modifier = Modifier.padding(top = 4.dp))
         if (t.note.isNotBlank()) Text(t.note, style = T.body, modifier = Modifier.padding(top = 10.dp))
-        if (t.photo.isNotEmpty()) {
-            val bmp = remember(t.photo) { runCatching { ctx.contentResolver.openInputStream(Uri.parse(t.photo))?.use { android.graphics.BitmapFactory.decodeStream(it, null, android.graphics.BitmapFactory.Options().apply { inSampleSize = 4 }) } }.getOrNull() }
-            if (bmp != null) Image(bmp.asImageBitmap(), null, Modifier.padding(top = 12.dp).fillMaxWidth().height(220.dp).clip(RoundedCornerShape(16.dp)).clickable {
-                runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse(t.photo), "image/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) } }, contentScale = ContentScale.Crop)
-        }
+        PhotoStrip(t.photos, Modifier.padding(top = 12.dp))
         if (t.stageList.isNotEmpty()) {
             Ornate(tr("Этапы", "Stages"))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -240,7 +233,7 @@ fun TaskPage(scr: Screen.TaskInfo, d: Data, nav: Nav) {
             Ornate(tr("Где сейчас", "Where it is"))
             val states = when (t.kind) { Task.LAB -> listOf(tr("не начата", "to do"), tr("сделана", "done"), tr("сдана", "handed in"), tr("защищена", "defended"))
                 Task.ESSAY, Task.PROJECT -> listOf(tr("в работе", "to do"), tr("готово", "done"), tr("сдано", "handed in")); else -> listOf(tr("не сделано", "to do"), tr("сделано", "done")) }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) { states.forEachIndexed { i, l -> Chip(l, t.state == i, Modifier.weight(1f), color = if (i == 0) C.acc else C.ok) { c.write { setTaskState(t, i) } } } }
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { states.forEachIndexed { i, l -> Chip(l, t.state == i, color = if (i == 0) C.acc else C.ok) { c.write { setTaskState(t, i) } } } }
         }
         Spacer(Modifier.height(14.dp))
         Btn(tr("Зажечь свечу над заданием", "Light a candle for it"), Modifier.fillMaxWidth()) { nav.push(Screen.Candle) }

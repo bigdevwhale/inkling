@@ -1,8 +1,5 @@
 package app.inkling.ui.magic
 
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,7 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.content.FileProvider
 import app.inkling.container
 import app.inkling.data.Grade
 import app.inkling.domain.Marks
@@ -35,7 +31,6 @@ import app.inkling.ui.components.Field
 import app.inkling.ui.components.Sheet
 import app.inkling.ui.components.SubjectPicker
 import app.inkling.ui.theme.T
-import java.io.File
 
 /** «What did you learn?»: a spell for the grimoire – a name to be asked by, and the gist in one's own words. */
 @Composable
@@ -115,21 +110,6 @@ fun GradeSheet(d: Data, subjectId: Long = 0, examId: Long = 0, onDone: () -> Uni
         val value = v ?: typed.replace(',', '.').toDoubleOrNull()
         Btn(tr("Записать", "Save"), Modifier.fillMaxWidth(), enabled = value != null && (sub != 0L || examId != 0L)) {
             c.write { addGrade(Grade(subjectId = if (examId != 0L) d.exams.firstOrNull { it.id == examId }?.subjectId ?: sub else sub, value = value!!, weight = weight, day = day, label = label.trim(), examId = examId)) }; onDone() }
-    }
-}
-
-/** Takes a picture with the phone's own camera into the app's photos; gives back its uri. */
-@Composable
-fun rememberPhoto(onTaken: (String) -> Unit): () -> Unit {
-    val ctx = LocalContext.current
-    var pending by remember { mutableStateOf<Uri?>(null) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok -> if (ok) pending?.let { onTaken(it.toString()) } }
-    return {
-        val dir = File(ctx.filesDir, "photos").apply { mkdirs() }
-        val f = File(dir, "board_${System.currentTimeMillis()}.jpg")
-        val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f)
-        pending = uri
-        runCatching { launcher.launch(uri) }
     }
 }
 

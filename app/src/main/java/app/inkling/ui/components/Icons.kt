@@ -17,7 +17,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /** Line icons drawn on a 24-unit grid. */
-enum class Icons { BACK, PLUS, CHECK, CLOSE, GEAR, TIMER, SHARE, TRASH, DOTS, GYM, LOG, PAW, STATS, EDIT, SEARCH, PLATE, STAR, NEXT, UP, DOWN, CAMERA, SAVE, FLAME, TROPHY, SCALE, LIST, SWAP,
+enum class Icons { BACK, PLUS, CHECK, CLOSE, GEAR, TIMER, SHARE, TRASH, DOTS, GYM, LOG, PAW, STATS, EDIT, SEARCH, PLATE, STAR, NEXT, UP, DOWN, CAMERA, GALLERY, SAVE, FLAME, TROPHY, SCALE, LIST, SWAP,
     CAL, HEART, ARM, ROUTE, BOLT, CLOCK, SPARK, SUN, EGG, HOME, TARGET, PALETTE, GLOBE,
     WALLET, CARD, COIN, GIFT, JAR, SNOW, ACORN, BARREL, ROCK, DAM, BELL, MINUS, BANK, ATTIC, PIGGY, FILTER,
     TOWER, BOOK, WAND, CANDLE, SCROLL, QUESTION, MOON, CAP, PEN, BAG, MIC, EYE, LEAF, FLASK, GEAR2, RUNE, HOURGLASS, SCALES, MASK, SHIELD, SIGMA, CROSS, CIRCLE }
@@ -64,6 +64,7 @@ fun DrawScope.icon(i: Icons, c: Color) {
         Icons.PLATE -> { circle(12f, 12f, 8.5f); circle(12f, 12f, 4f); circle(12f, 12f, 1.2f, true) }
         Icons.STAR -> p(12f, 3.5f, 14.6f, 9f, 20.5f, 9.6f, 16f, 13.6f, 17.3f, 19.5f, 12f, 16.5f, 6.7f, 19.5f, 8f, 13.6f, 3.5f, 9.6f, 9.4f, 9f, close = true, fill = true)
         Icons.CAMERA -> { rr(3.5f, 7f, 17f, 12.5f, 2.5f); circle(12f, 13f, 3.5f); p(8.5f, 7f, 10f, 4.5f, 14f, 4.5f, 15.5f, 7f) }
+        Icons.GALLERY -> { rr(3.5f, 5f, 17f, 14f, 2.5f); circle(8.5f, 9.5f, 1.5f); p(4.5f, 17.5f, 10f, 12.5f, 13f, 15.5f, 16f, 12.5f, 20f, 16f) }
         Icons.FLAME -> p(12f, 3f, 16.5f, 9f, 17.5f, 14f, 15f, 19f, 12f, 20.5f, 9f, 19f, 6.5f, 14.5f, 8f, 10f, 10f, 12f, 12f, 3f, close = true)
         Icons.TROPHY -> { p(7f, 4f, 17f, 4f, 16.5f, 10f, 12f, 14f, 7.5f, 10f, close = true); l(12f, 14f, 12f, 18f); l(8f, 20f, 16f, 20f)
             drawArc(c, 90f, 180f, false, o(3.5f, 5f), Size(4f * k, 5f * k), style = s); drawArc(c, -90f, 180f, false, o(16.5f, 5f), Size(4f * k, 5f * k), style = s) }

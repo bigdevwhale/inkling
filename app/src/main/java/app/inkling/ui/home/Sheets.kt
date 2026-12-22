@@ -49,7 +49,8 @@ import app.inkling.ui.components.card
 import app.inkling.ui.magic.GradeSheet
 import app.inkling.ui.magic.QuestionSheet
 import app.inkling.ui.magic.SpellSheet
-import app.inkling.ui.magic.rememberPhoto
+import app.inkling.ui.magic.PhotoField
+import app.inkling.ui.magic.PhotoState
 import app.inkling.ui.theme.C
 import app.inkling.ui.theme.T
 
@@ -97,28 +98,22 @@ fun AfterClassSheet(sl: Slot, d: Data, nav: Nav, onDone: () -> Unit) {
     val c = LocalContext.current.container
     val sub = d.subById[sl.subjectId]
     var hw by remember { mutableStateOf("") }
-    var photo by remember { mutableStateOf("") }
+    val photos = remember { PhotoState(emptyList()) }
     var spell by remember { mutableStateOf("") }
-    val take = rememberPhoto { photo = it }
     val due = Timetable.nextClass(d.s, d.slots, sl.subjectId, d.today) ?: (d.today + 7)
     Sheet(onDone) {
         Text(sub?.name ?: "", style = T.h2)
         Spacer(Modifier.height(10.dp))
         Text(tr("Что задали?", "What was set?"), style = T.sec, modifier = Modifier.padding(bottom = 6.dp))
         Field(hw, { hw = it }, tr("Например: № 214, 216; параграф 12", "E.g. ex. 214, 216; chapter 12"), single = false)
-        Row(Modifier.padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-            Row(Modifier.clip(RoundedCornerShape(50)).background(C.card2).clickable { take() }.padding(horizontal = 12.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.CAMERA, C.ink, 16.dp); Spacer(Modifier.width(6.dp)); Text(if (photo.isEmpty()) tr("Сфотографировать доску", "Photo of the board") else tr("Фото есть", "Photo taken"), style = T.smallB)
-            }
-            Spacer(Modifier.width(8.dp))
-            Text(tr("к ${relDay(due, d.today)}", "due ${relDay(due, d.today)}"), style = T.tiny)
-        }
+        PhotoField(photos, tr("Снять доску", "Shoot the board"), Modifier.padding(top = 6.dp))
+        Text(tr("к ${relDay(due, d.today)}", "due ${relDay(due, d.today)}"), style = T.tiny, modifier = Modifier.padding(top = 6.dp))
         Text(tr("Что запомнили?", "What stuck?"), style = T.sec, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
         Field(spell, { spell = it }, tr("Главная мысль пары – для гримуара", "The main idea – for the grimoire"))
         Spacer(Modifier.height(14.dp))
-        Btn(tr("Готово", "Done"), Modifier.fillMaxWidth()) {
+        Btn(tr("Готово", "Done"), Modifier.fillMaxWidth(), enabled = !photos.busy) {
             c.write {
-                if (hw.isNotBlank() || photo.isNotEmpty()) saveTask(Task(subjectId = sl.subjectId, title = hw.trim().ifBlank { tr("Задание с доски", "Task from the board") }, due = due, created = d.today, photo = photo))
+                if (hw.isNotBlank() || photos.list.isNotEmpty()) saveTask(Task(subjectId = sl.subjectId, title = hw.trim().ifBlank { tr("Задание с доски", "Task from the board") }, due = due, created = d.today, photo = photos.text))
                 if (spell.isNotBlank()) addSpell(sl.subjectId, spell, "")
             }
             onDone()

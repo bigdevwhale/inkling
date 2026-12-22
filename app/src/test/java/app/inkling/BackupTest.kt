@@ -3,6 +3,7 @@ package app.inkling
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import app.inkling.data.Backup
+import app.inkling.data.Material
 import app.inkling.data.Settings
 import app.inkling.data.Task
 import kotlinx.coroutines.runBlocking
@@ -34,6 +35,8 @@ class BackupTest {
         c.begin(Settings.SCHOOL, 7, "5", "Аня", listOf("Алгебра"))
         photos.mkdirs(); File(photos, "board_1.jpg").writeBytes(byteArrayOf(1, 2, 3))
         c.dao.insert(Task(subjectId = c.dao.subjectList().first().id, title = "№ 5", created = 1, photo = "content://some.other.install.files/photos/board_1.jpg"))
+        c.dao.insert(Material(subjectId = c.dao.subjectList().first().id, title = "Шпаргалка", created = 1,
+            photo = "content://some.other.install.files/photos/pic_1.jpg\ncontent://some.other.install.files/photos/pic_2.jpg"))
         c.settings.update { it.copy(mana = 77) }
     }
 
@@ -42,7 +45,7 @@ class BackupTest {
         build()
         val zip = ByteArrayOutputStream().also { Backup.write(c, it) }.toByteArray()
         // the new phone: nothing yet, the welcome screen
-        c.dao.wipeTasks(); c.dao.wipeSubjects(); c.dao.wipePets(); photos.deleteRecursively(); c.settings.update { Settings() }
+        c.dao.wipeTasks(); c.dao.wipeMaterials(); c.dao.wipeSubjects(); c.dao.wipePets(); photos.deleteRecursively(); c.settings.update { Settings() }
 
         assertTrue(Backup.read(c, file("inkling.zip", zip)))
         val s = c.settings.now()
@@ -52,6 +55,7 @@ class BackupTest {
         // the photo came along and is found under this install's name
         assertEquals("content://${app.packageName}.files/photos/board_1.jpg", c.dao.taskList().single().photo)
         assertArrayEquals(byteArrayOf(1, 2, 3), File(photos, "board_1.jpg").readBytes())
+        assertEquals(listOf("pic_1.jpg", "pic_2.jpg").map { "content://${app.packageName}.files/photos/$it" }, c.dao.materialList().single().photos)
     }
 
     @Test fun aBareJsonOfTheFirstVersionsIsReadAndKeepsThePhotos() = runBlocking {

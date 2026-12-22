@@ -1,1 +1,3 @@
-Lingvale, the village of our apps, installed from Google Play now sees Inkling: its house no longer stands with «signed differently», and the residents move in.
+Add photos to a task from the gallery, several at once, not only from the camera.
+Study materials take photos too: keep handwritten cheat sheets and textbook pages there.
+Inkling keeps its own copies: they stay when you clear the gallery, and go into the backup.

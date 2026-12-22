@@ -6,6 +6,25 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.5.0] - 2026-12-22
+
+### Added
+- **Photos from the gallery (#10):** a task takes pictures from the gallery as well as from the camera, several at once. A cross takes away one you don't need.
+- **Photos in study materials (#11):** keep handwritten cheat sheets and pages of a book right in the material.
+- The app keeps its own copies: they stay when you clear the gallery, and go into the tower's backup.
+
+### Changed
+- A second photo is added to the first one instead of replacing it.
+
+### Fixed
+- On a narrow screen the states of a lab ("to do", "done", "handed in", "defended") are no longer cut off.
+
+<!-- tg
+К заданию теперь можно добавить фото из галереи, сразу несколько, а не только снять новое.
+Фото появились и в учебных материалах: туда можно сложить рукописные шпаргалки и страницы учебника.
+Снимки хранятся в самом Inkling: не пропадут, если почистить галерею, и попадут в копию башни.
+-->
+
 ## [1.4.0] - 2026-12-04
 
 ### Added

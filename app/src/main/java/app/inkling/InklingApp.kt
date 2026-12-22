@@ -8,6 +8,7 @@ import app.inkling.data.Db
 import app.inkling.data.Exam
 import app.inkling.data.Grade
 import app.inkling.data.Material
+import app.inkling.data.Photos
 import app.inkling.data.Outside
 import app.inkling.data.OutsideSource
 import app.inkling.data.Pet
@@ -214,8 +215,13 @@ class AppContainer(context: Context) {
 
     // ---------- materials ----------
 
-    suspend fun saveMaterial(m: Material): Long = lock.withLock { if (m.id == 0L) dao.insert(m) else { dao.update(m); m.id } }
-    suspend fun deleteMaterial(id: Long) = lock.withLock { dao.deleteMaterial(id) }
+    suspend fun saveMaterial(m: Material): Long = lock.withLock {
+        if (m.id == 0L) dao.insert(m)
+        else { val was = dao.materialList().firstOrNull { it.id == m.id }; dao.update(m); Photos.drop(app, was?.photos.orEmpty() - m.photos.toSet()); m.id }
+    }
+    suspend fun deleteMaterial(id: Long) = lock.withLock {
+        val was = dao.materialList().firstOrNull { it.id == id }; dao.deleteMaterial(id); Photos.drop(app, was?.photos.orEmpty())
+    }
     suspend fun addUnits(id: Long, n: Int) = lock.withLock { progressMaterial(id, n); afterAct() }
 
     private suspend fun progressMaterial(id: Long, n: Int) {
@@ -266,10 +272,13 @@ class AppContainer(context: Context) {
     // ---------- tasks ----------
 
     suspend fun saveTask(t: Task): Long = lock.withLock {
-        val id = if (t.id == 0L) dao.insert(t.copy(created = if (t.created == 0L) clock() else t.created)).also { mana(Engine.bonus(1, Perk.PLAN, dao.petList())) } else { dao.update(t); t.id }
+        val id = if (t.id == 0L) dao.insert(t.copy(created = if (t.created == 0L) clock() else t.created)).also { mana(Engine.bonus(1, Perk.PLAN, dao.petList())) }
+            else { val was = dao.taskList().firstOrNull { it.id == t.id }; dao.update(t); Photos.drop(app, was?.photos.orEmpty() - t.photos.toSet()); t.id }
         afterAct(); id
     }
-    suspend fun deleteTask(id: Long) = lock.withLock { dao.deleteTask(id) }
+    suspend fun deleteTask(id: Long) = lock.withLock {
+        val was = dao.taskList().firstOrNull { it.id == id }; dao.deleteTask(id); Photos.drop(app, was?.photos.orEmpty())
+    }
 
     /** Moves a task along: done, handed in, defended. Each step forward is worth mana; early ones more with the owl. */
     suspend fun setTaskState(t: Task, state: Int) = lock.withLock {
