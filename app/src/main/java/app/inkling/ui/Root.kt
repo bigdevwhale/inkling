@@ -57,6 +57,7 @@ import app.inkling.data.Pet
 import app.inkling.data.Question
 import app.inkling.data.Settings
 import app.inkling.data.Slot
+import app.inkling.data.Note
 import app.inkling.data.Spell
 import app.inkling.data.Study
 import app.inkling.data.Subject
@@ -82,6 +83,8 @@ import app.inkling.ui.home.Inbox
 import app.inkling.ui.magic.CandlePage
 import app.inkling.ui.magic.ChestPage
 import app.inkling.ui.magic.GrimoirePage
+import app.inkling.ui.magic.NotePage
+import app.inkling.ui.magic.NotebookPage
 import app.inkling.ui.magic.StudyPage
 import app.inkling.ui.magic.TeachPage
 import app.inkling.ui.magic.WandPage
@@ -111,6 +114,9 @@ sealed class Screen {
     data class Teach(val subjectId: Long = 0) : Screen()
     data class Grimoire(val quiz: Boolean = false) : Screen()
     data object Chest : Screen()
+    /** A subject's notebook; [subjectId] 0 – all of them. */
+    data class Notebook(val subjectId: Long = 0) : Screen()
+    data class NoteEdit(val id: Long, val subjectId: Long = 0) : Screen()
     data object Wand : Screen()
     data object Subjects : Screen()
     data class SubjectInfo(val id: Long) : Screen()
@@ -134,7 +140,7 @@ class Nav {
 /** Everything the screens read, collected once. */
 class Data(val s: Settings, val subjects: List<Subject>, val slots: List<Slot>, val attends: List<Attend>, val studies: List<Study>, val materials: List<Material>,
            val tasks: List<Task>, val exams: List<Exam>, val tickets: List<Ticket>, val spells: List<Spell>, val questions: List<Question>, val grades: List<Grade>,
-           val pets: List<Pet>, val today: Long = today()) {
+           val pets: List<Pet>, val today: Long = today(), val notes: List<Note> = emptyList()) {
     val subById = subjects.associateBy { it.id }
     val active = subjects.filter { !it.archived }
     val team = Engine.team(pets)
@@ -159,11 +165,12 @@ fun Root(s: Settings) {
     val exams by c.dao.exams().collectAsState(initial = emptyList())
     val tickets by c.dao.tickets().collectAsState(initial = emptyList())
     val spells by c.dao.spells().collectAsState(initial = emptyList())
+    val notes by c.dao.notes().collectAsState(initial = emptyList())
     val questions by c.dao.questions().collectAsState(initial = emptyList())
     val grades by c.dao.grades().collectAsState(initial = emptyList())
     val pets by c.dao.pets().collectAsState(initial = emptyList())
-    val data = remember(s, subjects, slots, attends, studies, materials, tasks, exams, tickets, spells, questions, grades, pets) {
-        Data(s, subjects, slots, attends, studies, materials, tasks, exams, tickets, spells, questions, grades, pets, c.clock()) }
+    val data = remember(s, subjects, slots, attends, studies, materials, tasks, exams, tickets, spells, questions, grades, pets, notes) {
+        Data(s, subjects, slots, attends, studies, materials, tasks, exams, tickets, spells, questions, grades, pets, c.clock(), notes) }
     val nav = remember { Nav().apply { tab = Start.tab } }
     var note by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) { c.news.collect { note = it; delay(2600); note = null } }
@@ -177,13 +184,15 @@ fun Root(s: Settings) {
             "shop" -> nav.push(Screen.Shop); "settings" -> nav.push(Screen.Settings); "candle" -> nav.push(Screen.Candle); "teach" -> nav.push(Screen.Teach())
             "grimoire" -> nav.push(Screen.Grimoire()); "quiz" -> nav.push(Screen.Grimoire(true)); "chest" -> nav.push(Screen.Chest); "wand" -> nav.push(Screen.Wand)
             "subjects" -> nav.push(Screen.Subjects); "timetable" -> nav.push(Screen.Timetable); "grades" -> nav.push(Screen.Grades); "add" -> nav.add = true
-            "study" -> nav.push(Screen.StudyEdit())
+            "study" -> nav.push(Screen.StudyEdit()); "notes" -> nav.push(Screen.Notebook()); "note" -> nav.push(Screen.NoteEdit(0))
             "wrapped" -> nav.push(Screen.Wrapped(java.time.LocalDate.now().year))
             else -> {
                 val id = o.substringAfter(':').toLongOrNull() ?: -1
                 when {
                     o.startsWith("pet:") -> nav.push(Screen.PetInfo(id))
                     o.startsWith("subject:") -> nav.push(Screen.SubjectInfo(id))
+                    o.startsWith("notebook:") -> nav.push(Screen.Notebook(id))
+                    o.startsWith("note:") -> nav.push(Screen.NoteEdit(id))
                     o.startsWith("material:") -> nav.push(Screen.MaterialInfo(id))
                     o.startsWith("task:") -> nav.push(Screen.TaskInfo(id))
                     o.startsWith("exam:") -> nav.push(Screen.ExamInfo(id))
@@ -216,6 +225,8 @@ fun Root(s: Settings) {
                 is Screen.Teach -> TeachPage(scr.subjectId, data, nav)
                 is Screen.Grimoire -> GrimoirePage(scr.quiz, data, nav)
                 Screen.Chest -> ChestPage(data, nav)
+                is Screen.Notebook -> NotebookPage(scr.subjectId, data, nav)
+                is Screen.NoteEdit -> NotePage(scr, data, nav)
                 Screen.Wand -> WandPage(data, nav)
                 Screen.Subjects -> SubjectsPage(data, nav)
                 is Screen.SubjectInfo -> SubjectPage(scr.id, data, nav)

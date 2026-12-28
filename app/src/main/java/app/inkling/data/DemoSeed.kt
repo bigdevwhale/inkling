@@ -114,6 +114,14 @@ object DemoSeed {
             val st = c.settings.now()
             Shop.all.firstOrNull { it.id !in st.items && st.mana >= it.price + 60 }?.let { c.buy(it.id) }
         }
+        // the notebook: a few lessons written down
+        listOf(
+            Note(1, mat, t0 - 9, n("Предел последовательности", "Limits of sequences"), n("Число a – предел, если для любого ε > 0 найдётся номер N, после которого все члены лежат ближе ε к a.\n\nПример: 1/n → 0. Берём N больше 1/ε – и готово.\n\nНа экзамене спрашивают определение дословно!", "a is the limit if for any ε > 0 there is an N after which every term is closer than ε to a.\n\nExample: 1/n → 0. Take N bigger than 1/ε – done.\n\nThe exam wants the definition word for word!"), created = t0 - 9),
+            Note(2, mat, t0 - 5, n("Правило Лопиталя", "L'Hôpital's rule"), n("Работает только для 0/0 и ∞/∞. Берём производную числителя и знаменателя отдельно, это не производная дроби.\n\nsin x / x при x → 0: cos x / 1 = 1.", "Only for 0/0 and ∞/∞. Differentiate the top and the bottom separately, not the fraction.\n\nsin x / x as x → 0: cos x / 1 = 1."), created = t0 - 5),
+            Note(3, mat, t0 - 1, n("Ряд Тейлора", "Taylor series"), n("Функцию рядом с точкой заменяем многочленом: чем больше членов, тем точнее.\n\nЗапомнить наизусть: eˣ, sin x, cos x, ln(1 + x).\nУ синуса только нечётные степени, у косинуса – чётные.\n\nСпросить: зачем остаточный член?", "Near a point a polynomial stands in for the function: more terms, more precision.\n\nLearn by heart: eˣ, sin x, cos x, ln(1 + x).\nSine has odd powers only, cosine even ones.\n\nAsk: what is the remainder for?"), created = t0 - 1),
+            Note(4, phys, t0 - 2, n("Момент инерции", "Moment of inertia"), n("Это «масса» для вращения: важно не только сколько весит тело, но и как далеко масса от оси.\n\nФигурист прижимает руки – момент меньше, крутится быстрее.", "It is «mass» for rotation: what counts is also how far the mass is from the axis.\n\nA skater pulls the arms in – less inertia, a faster spin."), created = t0 - 2),
+        ).forEach { c.saveNote(it) }
+        c.castNote(2)
         // a past test and the coming session
         c.saveExam(Exam(subjectId = lin, title = n("Контрольная по матрицам", "Matrices test"), kind = Exam.TEST, day = start + 60)).let { id -> c.finishExam(c.dao.examList().first { it.id == id }, 4.0) }
         c.saveExam(Exam(subjectId = hist, title = n("Зачёт по истории", "History credit"), kind = Exam.CREDIT, day = t0 - 3)).let { id -> c.finishExam(c.dao.examList().first { it.id == id }, 1.0) }

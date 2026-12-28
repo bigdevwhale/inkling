@@ -10,7 +10,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
 
-/** The pictures of tasks and materials: the app's own files, so they stay when the gallery's are deleted and go into the backup. */
+/** The pictures of tasks, materials and notes: the app's own files, so they stay when the gallery's are deleted and go into the backup. */
 object Photos {
     private const val SIDE = 2560   // small handwriting stays readable, and a photo takes about a megabyte
 

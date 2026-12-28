@@ -85,6 +85,7 @@ class PhotosTest {
         val db = Db.create(ctx)
         val m = db.dao().materialList().single()
         assertEquals("Демидович", m.title); assertEquals(34, m.done); assertEquals(emptyList<String>(), m.photos)
+        assertEquals(0, db.dao().noteList().size)   // the notebook is there, blank
         db.close()
     }
 }

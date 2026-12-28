@@ -89,6 +89,10 @@ fun introFor(top: Screen?, tab: Int, s: app.inkling.data.Settings): Intro? = whe
     Screen.Wand -> Intro("i.wand", "inkling", tr("Палочка", "The wand"), listOf(
         tr("Палочка складывается из вашей учёбы: дерево – от главной школы, сердцевина – от вожака.", "The wand is made of your study: the wood from your main school, the core from your leader."),
         tr("Длина растёт с часами, резьба – с законченными материалами, руны – с выученными заклинаниями.", "Its length grows with hours, the carvings with finished materials, the runes with spells learned.")))
+    is Screen.Notebook -> Intro("i.notebook", "inkling", tr("Тетрадь", "The notebook"), listOf(
+        tr("Сюда пишут конспекты – сколько угодно строк, с фотографиями страниц.", "Your lesson notes go here – as long as you like, with photos of pages."),
+        tr("Записи лежат по датам: листайте, перечитывайте, ищите по слову.", "Entries lie by date: leaf through, reread, search by a word."),
+        tr("«В гримуар» – и сфинкс спросит об этом завтра, чтобы не забылось.", "«Into the grimoire» – and the sphinx asks about it tomorrow, so it sticks.")))
     Screen.Timetable -> Intro("i.timetable", "gargoyle", tr("Расписание", "The timetable"), listOf(
         tr("Неделя заводится один раз. Время берётся из звонков – их можно поправить в настройках.", "Set the week up once. Times come from the bells – adjust them in the settings."),
         tr("Если недели чередуются, включите числитель и знаменатель в настройках.", "If weeks alternate, switch on odd and even weeks in the settings."),

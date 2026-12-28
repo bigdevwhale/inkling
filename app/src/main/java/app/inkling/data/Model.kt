@@ -188,6 +188,22 @@ data class Spell(
     val good: Int = 0,
 )
 
+/** A leaf of a subject's notebook: what a lesson was about, in full. [photo]: as in [Task]; [spellId] the spell made of it, if any. */
+@Entity
+data class Note(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val subjectId: Long,
+    val day: Long,
+    val title: String = "",
+    val text: String = "",
+    val photo: String = "",
+    val spellId: Long = 0,
+    val created: Long,
+) {
+    val photos get() = photo.lines().filter { it.isNotEmpty() }
+    val blank get() = title.isBlank() && text.isBlank() && photo.isBlank()
+}
+
 /** A question thrown into the mimic's chest; [answered] the day it found an answer. */
 @Entity
 data class Question(
@@ -298,6 +314,13 @@ interface Dao0 {
     @Update suspend fun update(s: Spell)
     @Query("DELETE FROM Spell WHERE id = :id") suspend fun deleteSpell(id: Long)
 
+    @Query("SELECT * FROM Note ORDER BY day DESC, id DESC") fun notes(): Flow<List<Note>>
+    @Query("SELECT * FROM Note") suspend fun noteList(): List<Note>
+    @Query("SELECT * FROM Note WHERE id = :id") suspend fun note(id: Long): Note?
+    @Insert suspend fun insert(n: Note): Long
+    @Update suspend fun update(n: Note)
+    @Query("DELETE FROM Note WHERE id = :id") suspend fun deleteNote(id: Long)
+
     @Query("SELECT * FROM Question ORDER BY created DESC, id DESC") fun questions(): Flow<List<Question>>
     @Query("SELECT * FROM Question") suspend fun questionList(): List<Question>
     @Insert suspend fun insert(q: Question): Long
@@ -325,13 +348,14 @@ interface Dao0 {
     @Query("DELETE FROM Exam") suspend fun wipeExams()
     @Query("DELETE FROM Ticket") suspend fun wipeTickets()
     @Query("DELETE FROM Spell") suspend fun wipeSpells()
+    @Query("DELETE FROM Note") suspend fun wipeNotes()
     @Query("DELETE FROM Question") suspend fun wipeQuestions()
     @Query("DELETE FROM Grade") suspend fun wipeGrades()
     @Query("DELETE FROM Pet") suspend fun wipePets()
 }
 
 @Database(entities = [Subject::class, Slot::class, Attend::class, Study::class, Material::class, Task::class, Exam::class, Ticket::class,
-    Spell::class, Question::class, Grade::class, Pet::class], version = 2, autoMigrations = [AutoMigration(from = 1, to = 2)])
+    Spell::class, Question::class, Grade::class, Pet::class, Note::class], version = 3, autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)])
 abstract class Db : RoomDatabase() {
     abstract fun dao(): Dao0
 

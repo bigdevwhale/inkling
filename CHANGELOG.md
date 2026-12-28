@@ -6,6 +6,25 @@ line "<!-- tg", then 2-4 short lines in Russian for users (what is new, what is 
 then close it like any HTML comment. The release notes carry it, and the chat bot posts those lines.
 -->
 
+## [1.6.0] - 2026-12-28
+
+### Added
+- **A notebook for every subject (#12):** write down a lesson in full, as long as you like, on ruled paper with the date in the margin, and add photos of the pages. Entries lie by date on the subject's page – leaf through them and reread.
+- **All notes in one place:** Academy → Subjects → Notes, with a search that marks the words it found.
+- **From the notebook into the grimoire:** one tap turns an entry into a spell, and the sphinx asks about it the next day.
+- The wand has «Notes», and the sheet after a class leads straight to the notebook. What you write saves itself, even if you leave the app halfway.
+- The notebooks go into the tower's backup.
+
+### Fixed
+- The due day on the sheet after a class reads properly in Russian.
+
+<!-- tg
+У каждого предмета теперь есть тетрадь: пишите конспекты любой длины, добавляйте фото страниц и перечитывайте по датам.
+Все конспекты вместе – в «Академии», на вкладке «Предметы». Там же поиск по словам.
+Любую запись можно одним нажатием отправить в гримуар, и сфинкс спросит о ней завтра.
+Текст сохраняется сам, даже если отвлечься и свернуть приложение.
+-->
+
 ## [1.5.0] - 2026-12-22
 
 ### Added

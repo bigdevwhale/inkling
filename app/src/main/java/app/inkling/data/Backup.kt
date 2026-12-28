@@ -22,7 +22,7 @@ import java.util.zip.ZipOutputStream
 
 /**
  * The whole tower as one file, to keep or to carry to another phone: a zip with `inkling.json` (every table and
- * the settings) and the photos of tasks and materials. A bare JSON file, as the first versions saved, is read too.
+ * the settings) and the photos of tasks, materials and notes. A bare JSON file, as the first versions saved, is read too.
  * Import replaces everything.
  */
 object Backup {
@@ -125,6 +125,7 @@ object Backup {
             put("tickets", arr(d.ticketList().map { o("id" to it.id, "examId" to it.examId, "n" to it.n, "text" to it.text, "level" to it.level, "asked" to it.asked) }))
             put("spells", arr(d.spellList().map { o("id" to it.id, "subjectId" to it.subjectId, "title" to it.title, "text" to it.text, "created" to it.created, "due" to it.due, "step" to it.step,
                 "last" to it.last, "asked" to it.asked, "good" to it.good) }))
+            put("notes", arr(d.noteList().map { o("id" to it.id, "subjectId" to it.subjectId, "day" to it.day, "title" to it.title, "text" to it.text, "photo" to it.photo, "spellId" to it.spellId, "created" to it.created) }))
             put("questions", arr(d.questionList().map { o("id" to it.id, "subjectId" to it.subjectId, "text" to it.text, "created" to it.created, "answered" to it.answered, "answer" to it.answer) }))
             put("grades", arr(d.gradeList().map { o("id" to it.id, "subjectId" to it.subjectId, "value" to it.value, "weight" to it.weight, "day" to it.day, "label" to it.label, "examId" to it.examId) }))
             put("pets", arr(d.petList().map { o("id" to it.id, "species" to it.species, "name" to it.name, "xp" to it.xp, "growth" to it.growth, "found" to it.found, "hatched" to it.hatched,
@@ -140,7 +141,7 @@ object Backup {
         val d = c.dao
         // a broken record throws, and the transaction puts everything back
         runCatching { c.db.withTransaction {
-            d.wipeSubjects(); d.wipeSlots(); d.wipeAttends(); d.wipeStudies(); d.wipeMaterials(); d.wipeTasks(); d.wipeExams(); d.wipeTickets(); d.wipeSpells(); d.wipeQuestions(); d.wipeGrades(); d.wipePets()
+            d.wipeSubjects(); d.wipeSlots(); d.wipeAttends(); d.wipeStudies(); d.wipeMaterials(); d.wipeTasks(); d.wipeExams(); d.wipeTickets(); d.wipeSpells(); d.wipeNotes(); d.wipeQuestions(); d.wipeGrades(); d.wipePets()
             j.objs("subjects").forEach { d.insert(Subject(it.getLong("id"), it.getString("name"), it.optString("school", "own"), it.optString("teacher"), it.optString("contact"), it.optString("rules"),
                 it.optDouble("credits", 0.0), it.optBoolean("archived"), it.optInt("order"))) }
             j.objs("slots").forEach { d.insert(Slot(it.getLong("id"), it.getLong("subjectId"), it.getInt("weekday"), it.getInt("start"), it.getInt("end"), it.optInt("kind"), it.optString("room"), it.optInt("parity"))) }
@@ -156,6 +157,7 @@ object Backup {
             j.objs("tickets").forEach { d.insert(Ticket(it.getLong("id"), it.getLong("examId"), it.getInt("n"), it.optString("text"), it.optInt("level"), it.optLong("asked"))) }
             j.objs("spells").forEach { d.insert(Spell(it.getLong("id"), it.getLong("subjectId"), it.getString("title"), it.optString("text"), it.getLong("created"), it.getLong("due"), it.optInt("step"),
                 it.optInt("last"), it.optInt("asked"), it.optInt("good"))) }
+            j.objs("notes").forEach { d.insert(Note(it.getLong("id"), it.getLong("subjectId"), it.getLong("day"), it.optString("title"), it.optString("text"), photosHere(c, it.optString("photo")), it.optLong("spellId"), it.optLong("created"))) }
             j.objs("questions").forEach { d.insert(Question(it.getLong("id"), it.getLong("subjectId"), it.getString("text"), it.getLong("created"), it.optLong("answered"), it.optString("answer"))) }
             j.objs("grades").forEach { d.insert(Grade(it.getLong("id"), it.getLong("subjectId"), it.getDouble("value"), it.optDouble("weight", 1.0), it.getLong("day"), it.optString("label"), it.optLong("examId"))) }
             j.objs("pets").forEach { d.insert(Pet(it.getLong("id"), it.getString("species"), it.getString("name"), it.optInt("xp"), it.optInt("growth"), it.optLong("found"), it.optLong("hatched"),

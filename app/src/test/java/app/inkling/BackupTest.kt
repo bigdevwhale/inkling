@@ -4,6 +4,7 @@ import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import app.inkling.data.Backup
 import app.inkling.data.Material
+import app.inkling.data.Note
 import app.inkling.data.Settings
 import app.inkling.data.Task
 import kotlinx.coroutines.runBlocking
@@ -37,6 +38,7 @@ class BackupTest {
         c.dao.insert(Task(subjectId = c.dao.subjectList().first().id, title = "№ 5", created = 1, photo = "content://some.other.install.files/photos/board_1.jpg"))
         c.dao.insert(Material(subjectId = c.dao.subjectList().first().id, title = "Шпаргалка", created = 1,
             photo = "content://some.other.install.files/photos/pic_1.jpg\ncontent://some.other.install.files/photos/pic_2.jpg"))
+        c.dao.insert(Note(id = 5, subjectId = c.dao.subjectList().first().id, day = 3, title = "Дроби", text = "Первая строка\nВторая", photo = "content://some.other.install.files/photos/pic_1.jpg", spellId = 9, created = 3))
         c.settings.update { it.copy(mana = 77) }
     }
 
@@ -45,7 +47,7 @@ class BackupTest {
         build()
         val zip = ByteArrayOutputStream().also { Backup.write(c, it) }.toByteArray()
         // the new phone: nothing yet, the welcome screen
-        c.dao.wipeTasks(); c.dao.wipeMaterials(); c.dao.wipeSubjects(); c.dao.wipePets(); photos.deleteRecursively(); c.settings.update { Settings() }
+        c.dao.wipeTasks(); c.dao.wipeNotes(); c.dao.wipeMaterials(); c.dao.wipeSubjects(); c.dao.wipePets(); photos.deleteRecursively(); c.settings.update { Settings() }
 
         assertTrue(Backup.read(c, file("inkling.zip", zip)))
         val s = c.settings.now()
@@ -56,6 +58,8 @@ class BackupTest {
         assertEquals("content://${app.packageName}.files/photos/board_1.jpg", c.dao.taskList().single().photo)
         assertArrayEquals(byteArrayOf(1, 2, 3), File(photos, "board_1.jpg").readBytes())
         assertEquals(listOf("pic_1.jpg", "pic_2.jpg").map { "content://${app.packageName}.files/photos/$it" }, c.dao.materialList().single().photos)
+        val n = c.dao.noteList().single()
+        assertEquals("Первая строка\nВторая", n.text); assertEquals(9L, n.spellId); assertEquals("content://${app.packageName}.files/photos/pic_1.jpg", n.photo)
     }
 
     @Test fun aBareJsonOfTheFirstVersionsIsReadAndKeepsThePhotos() = runBlocking {

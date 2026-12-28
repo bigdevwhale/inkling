@@ -276,6 +276,7 @@ private fun SubjectsTab(d: Data, nav: Nav) {
     Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Btn(tr("Предмет", "Subject"), Modifier.weight(1f), small = true) { add = true }
         Ghost(tr("Материал", "Material"), Modifier.weight(1f), small = true) { nav.push(Screen.MaterialInfo(0)) }
+        Ghost(tr("Конспекты", "Notes"), Modifier.weight(1f), small = true) { nav.push(Screen.Notebook()) }
     }
     SubjectList(d, nav)
     if (add) SubjectSheet(null, d) { add = false }
@@ -377,6 +378,14 @@ fun SubjectPage(id: Long, d: Data, nav: Nav) {
             Btn(tr("Свеча", "Candle"), Modifier.weight(1f), small = true) { nav.push(app.inkling.ui.Screen.Candle) }
             Ghost(tr("Научи", "Teach"), Modifier.weight(1f), small = true) { nav.push(Screen.Teach(id)) }
             Ghost(tr("Записать", "Log"), Modifier.weight(1f), small = true) { nav.push(Screen.StudyEdit(subjectId = id)) }
+        }
+        // the notebook: its last leaf and the way to the rest
+        val notes = d.notes.filter { it.subjectId == id }
+        Ornate(tr("Тетрадь", "Notebook"), action = tr("Записать", "Write")) { nav.push(Screen.NoteEdit(0, id)) }
+        if (notes.isEmpty()) Empty(tr("Здесь будут конспекты уроков – чтобы перечитать и освежить в памяти", "Notes from your lessons go here – to reread and refresh your memory"))
+        else {
+            app.inkling.ui.magic.NoteLeaf(notes.first(), d, brief = true) { nav.push(Screen.Notebook(id)) }
+            Ghost(tr("Читать тетрадь · ", "Read the notebook · ") + app.inkling.domain.count(notes.size, "запись", "записи", "записей", "entry", "entries"), Modifier.fillMaxWidth().padding(top = 8.dp), small = true) { nav.push(Screen.Notebook(id)) }
         }
         // marks
         if (!d.s.self) {

@@ -21,6 +21,7 @@ You are a student of an old academy of magic, and your room is at the top of a t
 - **The timetable.** Bells, odd and even weeks, terms and holidays. After each class: were you there, what was set (with a photo of the board, due at the next class of that subject), what stuck. In the evening the hob helps pack tomorrow's satchel. Quiet during lessons.
 - **Tasks and trials.** Homework, labs that are done, handed in and defended, essays, projects, coursework and a thesis in stages that warm a dragon's egg. Exams, credits, tests, state exams: tickets pasted as a list, the sphinx drawing a ticket, readiness by level, practice papers and a predicted score.
 - **Marks.** Any scale – 1–5 with weights, 10 and 12 points, a points system, A–F, pass/fail. The term mark as it stands and «two more 5s for a 5». The record book, GPA weighted by credits, and whether the grant is safe.
+- **The notebook.** Every subject has one: lesson notes of any length, with photos of the pages, by date. Search through them all and turn any entry into a spell.
 - **The grimoire.** What you learned becomes a spell; the sphinx asks it after 1, 3, 7, 21 and 60 days.
 - **Teach the familiar.** Explain a topic in your own words, typed or aloud, while the echo raven asks why, for an example and to put it simpler. Where words fail is what to learn next.
 - **The mimic's chest** keeps questions until you find the answers.

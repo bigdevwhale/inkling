@@ -58,7 +58,7 @@ class RenderScreens {
         runBlocking { DemoSeed.seedIfEmpty(c) }
         // the first-visit introductions: one drawn on its own, the rest put away for the screenshots
         runBlocking { c.settings.update { it.copy(seen = it.seen + listOf("i.academy", "i.pets", "i.stats", "i.candle", "i.grimoire", "i.chest", "i.teach", "i.wand", "i.timetable",
-            "i.exam", "i.pet", "i.shop", "i.settings", "i.wrapped")) } }
+            "i.exam", "i.pet", "i.shop", "i.settings", "i.wrapped", "i.notebook")) } }
         val pets = runBlocking { c.dao.petList() }
         val subj = runBlocking { c.dao.subjectList().first() }
         val exam = runBlocking { c.dao.examList().first { !it.done } }
@@ -71,6 +71,7 @@ class RenderScreens {
             "14-subject" to (1 to "subject:${subj.id}"), "15-subjects" to (1 to "subjects"), "16-timetable" to (1 to "timetable"), "17-exam" to (1 to "exam:${exam.id}"),
             "18-task" to (1 to "task:${task.id}"), "19-material" to (1 to "material:${mat.id}"), "20-grades" to (1 to "grades"),
             "21-shop" to (0 to "shop"), "22-settings" to (0 to "settings"), "23-wrapped" to (3 to "wrapped"), "24-share" to (0 to "share:WEEK"),
+            "25-notebook" to (1 to "notebook:${subj.id}"), "26-notes" to (1 to "notes"), "27-note" to (1 to "note:3"), "28-note-new" to (1 to "note"),
         )
         for ((n, sh) in shots.withIndex()) {
             Start.tab = sh.second.first; Start.open = sh.second.second

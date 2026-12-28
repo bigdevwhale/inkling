@@ -42,6 +42,7 @@ import app.inkling.ui.art.Mini
 import app.inkling.ui.art.Prop
 import app.inkling.ui.components.Btn
 import app.inkling.ui.components.Field
+import app.inkling.ui.components.Ghost
 import app.inkling.ui.components.Icon
 import app.inkling.ui.components.Icons
 import app.inkling.ui.components.Sheet
@@ -69,8 +70,9 @@ fun AddSheet(d: Data, nav: Nav, onDone: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         val items = buildList {
             add(Triple("candle", tr("Свеча", "Candle"), tr("урок с таймером", "a timed lesson")) to { go(Screen.Candle) })
-            add(Triple("quill", tr("Занятие", "Study"), tr("записать, что было", "write down what you did")) to { go(Screen.StudyEdit()) })
+            add(Triple("satchel", tr("Занятие", "Study"), tr("записать, что было", "write down what you did")) to { go(Screen.StudyEdit()) })
             add(Triple("book", tr("Заклинание", "Spell"), tr("что запомнили", "what you learned")) to { quick = "spell" })
+            add(Triple("quill", tr("Конспект", "Notes"), tr("в тетрадь по предмету", "in the subject's notebook")) to { go(Screen.NoteEdit(0)) })
             add(Triple("scroll", tr("Задание", "Task"), if (d.s.school) tr("домашка, проект", "homework, project") else tr("домашка, лаба, курсовая", "homework, lab, coursework")) to { go(Screen.TaskInfo(0)) })
             add(Triple("orb", tr("Вопрос", "Question"), tr("в сундук мимика", "for the mimic's chest")) to { quick = "question" })
             add(Triple("raven", tr("Научи", "Teach"), tr("объяснить тему", "explain a topic")) to { go(Screen.Teach()) })
@@ -78,7 +80,9 @@ fun AddSheet(d: Data, nav: Nav, onDone: () -> Unit) {
             add(Triple("medal", tr("Испытание", "Trial"), if (d.s.school) tr("контрольная, ОГЭ, ЕГЭ", "test, state exam") else tr("экзамен, зачёт", "exam, credit")) to { go(Screen.ExamInfo(0)) })
             add(Triple("books", tr("Материал", "Material"), tr("курс, книга, задачник", "course, book, problems")) to { go(Screen.MaterialInfo(0)) })
         }
-        items.chunked(3).forEach { row ->
+        // no lone one in the last row: four are laid out two by two
+        val rows = if (items.size % 3 == 1) items.dropLast(4).chunked(3) + items.takeLast(4).chunked(2) else items.chunked(3)
+        rows.forEach { row ->
             Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { (t, f) ->
                     Column(Modifier.weight(1f).height(92.dp).card(16.dp).clickable { f() }.padding(horizontal = 6.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
@@ -86,7 +90,7 @@ fun AddSheet(d: Data, nav: Nav, onDone: () -> Unit) {
                         Text(t.second, style = T.bodyB, modifier = Modifier.padding(top = 4.dp), maxLines = 1)
                     }
                 }
-                repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
+                if (items.size % 3 != 1) repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
         }
     }
@@ -107,17 +111,20 @@ fun AfterClassSheet(sl: Slot, d: Data, nav: Nav, onDone: () -> Unit) {
         Text(tr("Что задали?", "What was set?"), style = T.sec, modifier = Modifier.padding(bottom = 6.dp))
         Field(hw, { hw = it }, tr("Например: № 214, 216; параграф 12", "E.g. ex. 214, 216; chapter 12"), single = false)
         PhotoField(photos, tr("Снять доску", "Shoot the board"), Modifier.padding(top = 6.dp))
-        Text(tr("к ${relDay(due, d.today)}", "due ${relDay(due, d.today)}"), style = T.tiny, modifier = Modifier.padding(top = 6.dp))
+        Text(tr("сдать ${relDay(due, d.today)}", "due ${relDay(due, d.today)}"), style = T.tiny, modifier = Modifier.padding(top = 6.dp))
         Text(tr("Что запомнили?", "What stuck?"), style = T.sec, modifier = Modifier.padding(top = 14.dp, bottom = 6.dp))
         Field(spell, { spell = it }, tr("Главная мысль пары – для гримуара", "The main idea – for the grimoire"))
         Spacer(Modifier.height(14.dp))
-        Btn(tr("Готово", "Done"), Modifier.fillMaxWidth(), enabled = !photos.busy) {
+        fun save() {
             c.write {
                 if (hw.isNotBlank() || photos.list.isNotEmpty()) saveTask(Task(subjectId = sl.subjectId, title = hw.trim().ifBlank { tr("Задание с доски", "Task from the board") }, due = due, created = d.today, photo = photos.text))
                 if (spell.isNotBlank()) addSpell(sl.subjectId, spell, "")
             }
             onDone()
         }
+        Btn(tr("Готово", "Done"), Modifier.fillMaxWidth(), enabled = !photos.busy) { save() }
+        Spacer(Modifier.height(8.dp))
+        Ghost(tr("Записать конспект в тетрадь", "Write notes in the notebook"), Modifier.fillMaxWidth()) { if (!photos.busy) { save(); nav.push(Screen.NoteEdit(0, sl.subjectId)) } }
     }
 }
 

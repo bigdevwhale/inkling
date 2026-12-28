@@ -8,6 +8,7 @@ import app.inkling.data.Db
 import app.inkling.data.Exam
 import app.inkling.data.Grade
 import app.inkling.data.Material
+import app.inkling.data.Note
 import app.inkling.data.Photos
 import app.inkling.data.Outside
 import app.inkling.data.OutsideSource
@@ -24,6 +25,7 @@ import app.inkling.data.Ticket
 import app.inkling.domain.Engine
 import app.inkling.domain.Feast
 import app.inkling.domain.Lang
+import app.inkling.domain.Notes
 import app.inkling.domain.Perk
 import app.inkling.domain.Pets
 import app.inkling.domain.Quests
@@ -235,10 +237,13 @@ class AppContainer(context: Context) {
     // ---------- the grimoire, the chest, teaching ----------
 
     suspend fun addSpell(subjectId: Long, title: String, text: String) = lock.withLock {
-        if (title.isBlank()) return@withLock
-        dao.insert(Spell(subjectId = subjectId, title = title.trim(), text = text.trim(), created = clock(), due = clock() + Engine.STEPS[0]))
+        if (title.isNotBlank()) newSpell(subjectId, title, text)
+    }
+    private suspend fun newSpell(subjectId: Long, title: String, text: String): Long {
+        val id = dao.insert(Spell(subjectId = subjectId, title = title.trim(), text = text.trim(), created = clock(), due = clock() + Engine.STEPS[0]))
         mana(Engine.bonus(Engine.SPELL, Perk.SPELL, dao.petList())); cheer(2, Stat.WIS, "inkling")
         afterAct()
+        return id
     }
     suspend fun saveSpell(s: Spell) = lock.withLock { dao.update(s) }
     suspend fun deleteSpell(id: Long) = lock.withLock { dao.deleteSpell(id) }
@@ -253,6 +258,29 @@ class AppContainer(context: Context) {
         cheer(if (a == 1) 3 else 1, Stat.WIS, "sphinx")
         if (a == 1 && Engine.learned(Engine.recall(s, a, t))) news(listOf("learned:${s.id}"))
         afterAct()
+    }
+
+    /** Writes a leaf of the notebook; one with an id not met yet is new. A blank new one isn't kept. Its spell follows the changes. */
+    suspend fun saveNote(n: Note) = lock.withLock {
+        val was = if (n.id == 0L) null else dao.note(n.id)
+        if (was == null) {
+            if (n.blank) return@withLock
+            dao.insert(n); mana(1); cheer(1, Stat.WIS, "inkling"); afterAct()
+        } else {
+            val now = n.copy(spellId = was.spellId, created = was.created)
+            dao.update(now); Photos.drop(app, was.photos - now.photos.toSet())
+            // a gist edited in the grimoire itself is left alone
+            val sp = dao.spellList().firstOrNull { it.id == was.spellId }; val old = Notes.spell(was); val new = Notes.spell(now)
+            if (sp != null && new != null && (sp.title to sp.text) == old) dao.update(sp.copy(subjectId = now.subjectId, title = new.first, text = new.second))
+        }
+    }
+    suspend fun deleteNote(id: Long) = lock.withLock { val was = dao.note(id); dao.deleteNote(id); Photos.drop(app, was?.photos.orEmpty()) }
+
+    /** Turns a leaf into a spell, once: the sphinx asks about it from tomorrow. */
+    suspend fun castNote(id: Long) = lock.withLock {
+        val n = dao.note(id) ?: return@withLock
+        val (title, text) = Notes.spell(n) ?: return@withLock
+        if (dao.spellList().none { it.id == n.spellId }) dao.update(n.copy(spellId = newSpell(n.subjectId, title, text)))
     }
 
     suspend fun addQuestion(subjectId: Long, text: String) = lock.withLock {
